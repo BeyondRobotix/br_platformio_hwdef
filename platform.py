@@ -79,13 +79,18 @@ class Brstm32Platform(PlatformBase):
                     assert debug.get("openocd_target"), (
                         "Missed target configuration for %s" % board.id
                     )
-                    server_args.extend([
-                        "-f", "interface/%s.cfg" % link,
-                        "-c", "transport select %s" % (
-                            "hla_swd" if link == "stlink" else "swd"
-                        ),
-                        "-f", "target/%s.cfg" % debug.get("openocd_target"),
-                    ])
+                    server_args.extend(["-f", "interface/%s.cfg" % link])
+                    # ST-Link takes its interface script's default transport.
+                    # The transport's name depends on the OpenOCD version:
+                    # "hla_swd" up to 0.12.0, and "swd" from xPack 0.12.0+dev
+                    # (tool-openocd 3.1200.7), where the st-link driver
+                    # replaced hla and rejects "hla_swd". ~3.1200.0 resolves
+                    # to either version, so naming one breaks the other.
+                    if link != "stlink":
+                        server_args.extend(["-c", "transport select swd"])
+                    server_args.extend(
+                        ["-f", "target/%s.cfg" % debug.get("openocd_target")]
+                    )
                     server_args.extend(debug.get("openocd_extra_args", []))
 
                 debug["tools"][link] = {
