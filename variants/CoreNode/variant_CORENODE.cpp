@@ -371,7 +371,19 @@ void SystemClock_Config(void)
   PeriphClkInitStruct.Spi6ClockSelection = RCC_SPI6CLKSOURCE_D3PCLK1;
   PeriphClkInitStruct.Usart16ClockSelection = RCC_USART16CLKSOURCE_D2PCLK2;
   PeriphClkInitStruct.Usart234578ClockSelection = RCC_USART234578CLKSOURCE_D2PCLK1;
-  PeriphClkInitStruct.UsbClockSelection = RCC_USBCLKSOURCE_HSI48;
+  // USB kernel clock = PLL3Q = 48 MHz from the crystal (HSE 24/M3 = 8 MHz,
+  // *N36 = 288 VCO, /Q6 = 48). With HSI48 selected the OTG core never leaves
+  // its soft reset on this board (GRSTCTL.CSRST stays set, HAL_PCD_Init times
+  // out); from PLL3Q it resets at once. ArduPilot clocks USB from PLL3Q too.
+  PeriphClkInitStruct.PLL3.PLL3M = 3;
+  PeriphClkInitStruct.PLL3.PLL3N = 36;
+  PeriphClkInitStruct.PLL3.PLL3P = 2;
+  PeriphClkInitStruct.PLL3.PLL3Q = 6;
+  PeriphClkInitStruct.PLL3.PLL3R = 2;
+  PeriphClkInitStruct.PLL3.PLL3RGE = RCC_PLL3VCIRANGE_3;   // 8 MHz input
+  PeriphClkInitStruct.PLL3.PLL3VCOSEL = RCC_PLL3VCOWIDE;
+  PeriphClkInitStruct.PLL3.PLL3FRACN = 0;
+  PeriphClkInitStruct.UsbClockSelection = RCC_USBCLKSOURCE_PLL3;
   if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
   {
     Error_Handler();
