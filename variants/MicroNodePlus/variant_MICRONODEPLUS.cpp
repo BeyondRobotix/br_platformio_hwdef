@@ -169,8 +169,20 @@ void HAL_UART_MspInit(UART_HandleTypeDef *huart)
 // here. This config must be the one that runs: it clocks the PLLs from the
 // external HSE (crystal-grade), which CAN-FD's data-phase oscillator-tolerance
 // budget (~0.5% at 4 Mbps) requires — the HSI's ~±1% trim is not good enough.
+extern const uint32_t g_pfnVectors[];
+
 void SystemClock_Config(void)
 {
+  // Use this image's own vector table. SystemInit() points VTOR at
+  // 0x08000000, which is the bootloader's table when an app starts through
+  // the bootloader, so SysTick would not reach the app and delay() would
+  // never return. The core runs USB init (which calls delay()) right after
+  // this function, before setup() and app_setup() get a chance to fix it.
+  // g_pfnVectors is the start of the running image's table, so this is right
+  // for the bootloader and for apps at any offset.
+  SCB->VTOR = (uint32_t)g_pfnVectors;
+  __DSB();
+
   RCC_OscInitTypeDef RCC_OscInitStruct = {};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {};
   RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {};
